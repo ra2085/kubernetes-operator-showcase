@@ -1,0 +1,138 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: digital
+  labels:
+    team: digital
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: digital-sample-service
+  namespace: digital
+  labels:
+    app: digital-sample-service
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: digital-sample-service
+  template:
+    metadata:
+      labels:
+        app: digital-sample-service
+    spec:
+      containers:
+      - name: web
+        image: nginxdemos/hello:plain-text
+        ports:
+        - containerPort: 80
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: digital-sample-svc
+  namespace: digital
+  labels:
+    app: digital-sample-service
+spec:
+  type: ClusterIP
+  selector:
+    app: digital-sample-service
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 80
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: HTTPRoute
+metadata:
+  name: digital-sample-route
+  namespace: digital
+spec:
+  # Attach the HTTPRoute to a Gateway.
+  parentRefs:
+  - kind: Gateway
+    name: internal-http
+    namespace: gateway-system
+  # Route requests that match this hostname.
+  hostnames:
+  - "digital.example.com"
+  rules:
+  # Rule 1: Match traffic with a specific HTTP header
+  - matches:
+    - headers:
+      - type: Exact
+        name: x-user-tier
+        value: premium
+      path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        add:
+        - name: x-matched-rule
+          value: "rule-1-premium"
+    backendRefs:
+    - name: digital-sample-svc
+      port: 80
+
+  # Rule 2: Match traffic by query parameter, and demonstrate a weighted traffic split (canary deploy)
+  - matches:
+    - queryParams:
+      - type: Exact
+        name: env
+        value: canary
+      path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        add:
+        - name: x-matched-rule
+          value: "rule-2-canary"
+    backendRefs:
+    - name: digital-sample-svc
+      port: 80
+    backendRefs:
+    - name: digital-sample-svc
+      port: 80
+      weight: 1
+
+  # Rule 3: Match traffic by multiple PathPrefixes (Replacement for Regex)
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /api
+    - path:
+        type: PathPrefix
+        value: /v1
+    - path:
+        type: PathPrefix
+        value: /v2
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        add:
+        - name: x-matched-rule
+          value: "rule-3-prefixes"
+    backendRefs:
+    - name: digital-sample-svc
+      port: 80
+
+  # Rule 4: The standard fallback / catch-all route for any traffic not matching above rules
+  - matches:
+    - path:
+        type: PathPrefix
+        value: /
+    filters:
+    - type: ResponseHeaderModifier
+      responseHeaderModifier:
+        add:
+        - name: x-matched-rule
+          value: "rule-4-fallback"
+    backendRefs:
+    - name: digital-sample-svc
+      port: 80

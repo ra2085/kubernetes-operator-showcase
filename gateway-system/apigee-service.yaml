@@ -1,0 +1,12 @@
+kind: ApigeeBackendService
+apiVersion:  apim.googleapis.com/v1
+metadata:
+  name: apigee-extension-backend
+  namespace: gateway-system
+spec:
+  apigeeEnv: qa-ext
+  defaultSecurityEnabled: false
+  locations:
+  - name: us-central1
+    network: projects/cymbal-ai/global/networks/default
+    subnetwork: projects/cymbal-ai/regions/us-central1/subnetworks/default

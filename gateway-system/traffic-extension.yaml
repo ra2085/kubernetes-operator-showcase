@@ -1,0 +1,58 @@
+# gcp-traffic-extension.yaml
+kind: GCPTrafficExtension
+apiVersion: networking.gke.io/v1
+metadata:
+  name: apigee-extension
+  namespace: gateway-system
+spec:
+  targetRefs:
+  - group: "gateway.networking.k8s.io"
+    kind: Gateway
+    name: internal-http
+  extensionChains:
+  - name: digital-extension-chain
+    matchCondition:
+      celExpressions:
+      - celMatcher: request.host == "digital.example.com"
+    extensions:
+    - name: digital-extension
+      metadata:
+        apigee-extension-processor : digital-extension-backend
+      failOpen: false
+      supportedEvents:
+      - RequestHeaders
+      - RequestBody
+      - ResponseHeaders
+      - ResponseBody
+      - RequestTrailers
+      - ResponseTrailers
+      timeout: 1s
+      requestBodySendMode: FullDuplexStreamed
+      backendRef:
+        group: apim.googleapis.com
+        kind: ApigeeBackendService
+        name: apigee-extension-backend
+        port: 443
+  - name: b2b-extension-chain
+    matchCondition:
+      celExpressions:
+      - celMatcher: request.host == "b2b.example.com"
+    extensions:
+    - name: b2b-extension
+      metadata:
+        apigee-extension-processor : b2b-extension-backend
+      failOpen: false
+      supportedEvents:
+      - RequestHeaders
+      - RequestBody
+      - ResponseHeaders
+      - ResponseBody
+      - RequestTrailers
+      - ResponseTrailers
+      timeout: 1s
+      requestBodySendMode: FullDuplexStreamed
+      backendRef:
+        group: apim.googleapis.com
+        kind: ApigeeBackendService
+        name: apigee-extension-backend
+        port: 443
