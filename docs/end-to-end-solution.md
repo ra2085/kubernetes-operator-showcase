@@ -50,13 +50,53 @@ The solution consists of three primary layers:
 
 ## Multi-Tenancy
 
-The architecture promotes strong isolation while sharing infrastructure. Tenant teams (`digital`, `b2b`) implement their logic in their respective namespaces without impacting others.
+The architecture promotes strong isolation while sharing infrastructure. Tenant teams (`digital`, `b2b`) implement their logic in their respective namespaces without impacting others. Only the `gateway-system` (maintained by network operator) is shared.
+
+### Shared Infrastructure vs Tenant Workloads
+
+```mermaid
+graph TD
+    subgraph Shared Infrastucture [gateway-system]
+        Gateway[GKE Gateway]
+        Extension[GCPTrafficExtension]
+        Backend[ApigeeBackendService]
+    end
+
+    subgraph Tenant A [digital]
+        RouteA[HTTPRoute digital-sample-route]
+        ServiceA[Service digital-sample-svc]
+        AppA[Deployment digital-sample-service]
+    end
+
+    subgraph Tenant B [b2b]
+        RouteB[HTTPRoute b2b-sample-route]
+        ServiceB[Service b2b-sample-svc]
+        AppB[Deployment b2b-sample-service]
+    end
+
+    Gateway -.->|Allows traffic from| RouteA
+    Gateway -.->|Allows traffic from| RouteB
+    RouteA --> ServiceA
+    RouteB --> ServiceB
+    ServiceA --> AppA
+    ServiceB --> AppB
+
+    Gateway --> Extension
+    Extension --> Backend
+```
 
 ### Shared Infrastructure
 
 The `gateway-system` namespace hosts the structural load balancer and the core Apigee bridge.
 
--   **`gateway.yaml`**: Defines a single `Gateway` that listens for traffic from all namespaces.
+-   **`gateway.yaml`**: Defines a single `Gateway` that listens for traffic from all namespaces. Note the explicit filter to allow this:
+    ```yaml
+    listeners:
+    - name: http
+      allowedRoutes:
+        namespaces:
+          from: All
+    ```
 -   **`traffic-extension.yaml`**: Attaches a `GCPTrafficExtension` to the Gateway, defining which traffic should trigger Apigee processing. Match conditions filter traffic to specific tenant chains (e.g., by host).
 
 ### Tenant Configuration

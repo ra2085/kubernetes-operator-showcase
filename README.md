@@ -6,7 +6,7 @@ This repository demonstrates a complete, multi-tenant API ingress solution using
 
 - **Native Cloud Load Balancing**: Uses the GKE Gateway API for structural routing.
 - **Advanced Policy Execution**: Delegates request/response processing to Apigee via managed gRPC (Service Extensions).
-- **Multi-Tenancy**: Highlights isolation and routing for distinct namespaces (`digital`, `b2b`) sharing the same structural infrastructure.
+- **Multi-Tenancy**: Highlights isolation and routing for distinct namespaces (`digital`, `b2b`) while sharing a single structural infrastructure (Gateway, Traffic Extension, BackendService).
 - **Dynamic Routing**: Multiplexes traffic to different Apigee processors based on metadata.
 
 ## Architecture
@@ -167,3 +167,5 @@ Expect to see `apigee-apim-operator-*` in a `Running` state.
 ## Documentation
 
 For a detailed breakdown of the architecture, multi-tenancy model, and traffic management, see the [End-to-End Solution](docs/end-to-end-solution.md).
+
+For `curl` commands to verify the routing and traffic extension logic, see the [Curl Test Cases](docs/test-cases.md).
